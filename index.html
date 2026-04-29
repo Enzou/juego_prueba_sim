@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mundo Simple</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --fondo:        #f5f1ea;
+      --tarjeta:      #ffffff;
+      --borde:        #d8d3cb;
+      --texto:        #2b2b2b;
+      --suave:        #5a5a5a;
+      --azul:         #6aa3c4;
+      --azul-fuerte:  #4a7a96;
+      --verde:        #8abf8a;
+      --verde-fuerte: #5e9b5e;
+      --rojo:         #c98a8a;
+      --amarillo:     #e3c879;
+      --celda:        #fbfaf7;
+      --meta:         #fff7d6;
+      --pared:        #b9a584;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      font-family: "Nunito", system-ui, sans-serif;
+      background: var(--fondo);
+      color: var(--texto);
+      font-size: 18px;
+    }
+    h1 { margin: 0; font-size: 1.8rem; }
+    h2 { margin: 0 0 8px 0; font-size: 1.1rem; color: var(--suave); font-weight: 700; }
+    p  { margin: 0; }
+
+    .pantalla {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cabecera {
+      text-align: center;
+      padding: 12px 0 4px 0;
+    }
+    .cabecera .subtitulo {
+      color: var(--suave);
+      font-size: 1rem;
+      margin-top: 4px;
+    }
+
+    .tarjeta {
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    /* === Personajes === */
+    .personajes {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .personajes button {
+      font-family: inherit;
+      font-size: 2.4rem;
+      background: var(--celda);
+      border: 3px solid var(--borde);
+      border-radius: 14px;
+      padding: 10px 0;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .personajes button.elegido {
+      border-color: var(--azul-fuerte);
+      background: #eaf1f6;
+    }
+
+    /* === Puzzles === */
+    .puzzles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .puzzles button {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--celda);
+      border: 3px solid var(--borde);
+      border-radius: 14px;
+      padding: 12px 6px;
+      cursor: pointer;
+    }
+    .puzzles button.elegido {
+      border-color: var(--azul-fuerte);
+      background: #eaf1f6;
+    }
+
+    /* === Grilla === */
+    .grilla {
+      display: grid;
+      gap: 4px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--borde);
+      border: 3px solid var(--borde);
+      border-radius: 14px;
+      padding: 4px;
+    }
+    .celda {
+      background: var(--celda);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.6rem, 7vw, 2.6rem);
+      line-height: 1;
+      position: relative;
+    }
+    .celda.meta { background: var(--meta); }
+    .celda.pared { background: var(--pared); }
+
+    /* === Botones de movimiento === */
+    .movimientos {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .movimientos button {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--azul);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 18px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .movimientos button:hover { background: var(--azul-fuerte); }
+    .movimientos button .flecha { font-size: 2rem; line-height: 1; }
+    .movimientos button:disabled {
+      background: #c4c0b8;
+      cursor: not-allowed;
+    }
+
+    /* === Camino === */
+    .camino-zona {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-height: 56px;
+      background: var(--celda);
+      border: 2px dashed var(--borde);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .camino-zona .vacio {
+      color: var(--suave);
+      font-size: 0.95rem;
+    }
+    .paso-camino {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--azul);
+      color: white;
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+    }
+    .paso-camino.actual { background: var(--verde-fuerte); }
+
+    /* === Acciones === */
+    .acciones {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .acciones button {
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      padding: 16px 6px;
+      cursor: pointer;
+    }
+    .acciones .probar  { background: var(--verde); color: white; }
+    .acciones .probar:hover { background: var(--verde-fuerte); }
+    .acciones .probar:disabled { background: #c4c0b8; cursor: not-allowed; }
+    .acciones .borrar  { background: var(--amarillo); color: #4a3a10; }
+    .acciones .limpiar { background: var(--celda); color: var(--texto); border: 2px solid var(--borde); }
+
+    /* === Mensaje === */
+    .mensaje {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 14px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      min-height: 28px;
+    }
+    .mensaje.info  { background: #eaf1f6; border-color: #b9cfe0; color: #234157; }
+    .mensaje.exito { background: #eaf3ea; border-color: #b9d6b9; color: #2e5a2e; }
+    .mensaje.aviso { background: #f7eedb; border-color: #e2cb91; color: #6a5320; }
+
+    @media (max-width: 480px) {
+      .personajes { grid-template-columns: repeat(5, 1fr); }
+      .movimientos button { padding: 14px 4px; }
+      .paso-camino { width: 36px; height: 36px; font-size: 1.3rem; }
+      h1 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="pantalla">
+    <header class="cabecera">
+      <h1>🌟 Mundo Simple 🌟</h1>
+      <p class="subtitulo">Llevá al personaje hasta la estrella.</p>
+    </header>
+
+    <section class="tarjeta" aria-label="Elegir personaje">
+      <h2>1. Elegí un personaje</h2>
+      <div class="personajes" id="personajes" role="radiogroup"></div>
+    </section>
+
+    <section class="tarjeta" aria-label="Elegir puzzle">
+      <h2>2. Elegí un puzzle</h2>
+      <div class="puzzles" id="puzzles" role="radiogroup"></div>
+    </section>
+
+    <section class="tarjeta" aria-label="Mundo">
+      <h2>3. Mirá el mundo</h2>
+      <div class="grilla" id="grilla" aria-label="Grilla del mundo"></div>
+    </section>
+
+    <section class="tarjeta" aria-label="Construir camino">
+      <h2>4. Armá el camino con flechas</h2>
+      <div class="movimientos" id="movimientos">
+        <button data-dir="arriba"><span class="flecha">⬆</span><span>Arriba</span></button>
+        <button data-dir="abajo"><span class="flecha">⬇</span><span>Abajo</span></button>
+        <button data-dir="izquierda"><span class="flecha">⬅</span><span>Izquierda</span></button>
+        <button data-dir="derecha"><span class="flecha">➡</span><span>Derecha</span></button>
+      </div>
+
+      <h2 style="margin-top: 14px;">Tu camino:</h2>
+      <div class="camino-zona" id="caminoZona" aria-live="polite"></div>
+
+      <div class="acciones">
+        <button class="probar"  id="botonProbar"  disabled>▶ Probar</button>
+        <button class="borrar"  id="botonBorrar"  disabled>↩ Borrar último</button>
+        <button class="limpiar" id="botonLimpiar" disabled>🗑 Limpiar todo</button>
+      </div>
+    </section>
+
+    <div class="mensaje info" id="mensaje" role="status">
+      Elegí un personaje y un puzzle para empezar.
+    </div>
+  </main>
+
+  <script>
+  (function() {
+    const PERSONAJES = ["🐶", "🐱", "🚂", "🚀", "🦸"];
+
+    const PUZZLES = [
+      {
+        id: "facil",
+        nombre: "Fácil",
+        filas: 5, columnas: 5,
+        inicio: { fila: 0, col: 0 },
+        meta:   { fila: 4, col: 4 },
+        paredes: []
+      },
+      {
+        id: "medio",
+        nombre: "Medio",
+        filas: 5, columnas: 5,
+        inicio: { fila: 0, col: 0 },
+        meta:   { fila: 4, col: 4 },
+        paredes: [
+          { fila: 1, col: 1 },
+          { fila: 2, col: 1 },
+          { fila: 2, col: 3 },
+          { fila: 3, col: 3 }
+        ]
+      },
+      {
+        id: "dificil",
+        nombre: "Difícil",
+        filas: 6, columnas: 6,
+        inicio: { fila: 0, col: 0 },
+        meta:   { fila: 5, col: 5 },
+        paredes: [
+          { fila: 1, col: 0 }, { fila: 1, col: 2 }, { fila: 1, col: 4 },
+          { fila: 3, col: 1 }, { fila: 3, col: 3 }, { fila: 3, col: 5 },
+          { fila: 4, col: 2 }, { fila: 0, col: 4 }
+        ]
+      }
+    ];
+
+    let personajeElegido = PERSONAJES[0];
+    let puzzleElegido    = PUZZLES[0];
+    let camino           = [];
+    let ejecutando       = false;
+
+    const elPersonajes = document.getElementById("personajes");
+    const elPuzzles    = document.getElementById("puzzles");
+    const elGrilla     = document.getElementById("grilla");
+    const elCamino     = document.getElementById("caminoZona");
+    const elMensaje    = document.getElementById("mensaje");
+    const botonProbar  = document.getElementById("botonProbar");
+    const botonBorrar  = document.getElementById("botonBorrar");
+    const botonLimpiar = document.getElementById("botonLimpiar");
+
+    function mensaje(texto, tipo) {
+      elMensaje.className = "mensaje " + (tipo || "info");
+      elMensaje.textContent = texto;
+    }
+
+    function pintarPersonajes() {
+      elPersonajes.innerHTML = "";
+      PERSONAJES.forEach(function(p) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = p;
+        b.className = (personajeElegido === p) ? "elegido" : "";
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", personajeElegido === p ? "true" : "false");
+        b.setAttribute("aria-label", "Personaje " + p);
+        b.addEventListener("click", function() {
+          personajeElegido = p;
+          pintarPersonajes();
+          pintarGrilla();
+          mensaje("Elegiste el personaje " + p + ".", "info");
+        });
+        elPersonajes.appendChild(b);
+      });
+    }
+
+    function pintarPuzzles() {
+      elPuzzles.innerHTML = "";
+      PUZZLES.forEach(function(pz) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = pz.nombre;
+        b.className = (puzzleElegido.id === pz.id) ? "elegido" : "";
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", puzzleElegido.id === pz.id ? "true" : "false");
+        b.addEventListener("click", function() {
+          puzzleElegido = pz;
+          camino = [];
+          pintarPuzzles();
+          pintarGrilla();
+          pintarCamino();
+          actualizarBotones();
+          mensaje("Elegiste el puzzle: " + pz.nombre + ".", "info");
+        });
+        elPuzzles.appendChild(b);
+      });
+    }
+
+    function posicionPersonaje() {
+      // posición resultante de aplicar el camino al inicio
+      let f = puzzleElegido.inicio.fila;
+      let c = puzzleElegido.inicio.col;
+      camino.forEach(function(d) {
+        let nf = f, nc = c;
+        if (d === "arriba")     nf--;
+        if (d === "abajo")      nf++;
+        if (d === "izquierda")  nc--;
+        if (d === "derecha")    nc++;
+        if (esValido(nf, nc)) { f = nf; c = nc; }
+      });
+      return { fila: f, col: c };
+    }
+
+    function esValido(f, c) {
+      if (f < 0 || c < 0) return false;
+      if (f >= puzzleElegido.filas || c >= puzzleElegido.columnas) return false;
+      return !puzzleElegido.paredes.some(function(p) { return p.fila === f && p.col === c; });
+    }
+
+    function pintarGrilla(personajePos) {
+      const cols = puzzleElegido.columnas;
+      const filas = puzzleElegido.filas;
+      elGrilla.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
+      elGrilla.style.gridTemplateRows    = "repeat(" + filas + ", 1fr)";
+      elGrilla.innerHTML = "";
+
+      const pos = personajePos || posicionPersonaje();
+
+      for (let f = 0; f < filas; f++) {
+        for (let c = 0; c < cols; c++) {
+          const celda = document.createElement("div");
+          celda.className = "celda";
+          const esMeta  = (f === puzzleElegido.meta.fila && c === puzzleElegido.meta.col);
+          const esPared = puzzleElegido.paredes.some(function(p) { return p.fila === f && p.col === c; });
+          if (esMeta)  celda.classList.add("meta");
+          if (esPared) celda.classList.add("pared");
+
+          let contenido = "";
+          if (pos.fila === f && pos.col === c) contenido = personajeElegido;
+          else if (esMeta)  contenido = "⭐";
+          else if (esPared) contenido = "🧱";
+          celda.textContent = contenido;
+          elGrilla.appendChild(celda);
+        }
+      }
+    }
+
+    function pintarCamino(indiceActual) {
+      elCamino.innerHTML = "";
+      if (camino.length === 0) {
+        const v = document.createElement("span");
+        v.className = "vacio";
+        v.textContent = "Tocá una flecha de arriba para agregar pasos.";
+        elCamino.appendChild(v);
+        return;
+      }
+      camino.forEach(function(d, i) {
+        const p = document.createElement("div");
+        p.className = "paso-camino" + (indiceActual === i ? " actual" : "");
+        const flecha = ({ arriba: "⬆", abajo: "⬇", izquierda: "⬅", derecha: "➡" })[d];
+        p.textContent = flecha;
+        elCamino.appendChild(p);
+      });
+    }
+
+    function actualizarBotones() {
+      botonProbar.disabled  = (camino.length === 0) || ejecutando;
+      botonBorrar.disabled  = (camino.length === 0) || ejecutando;
+      botonLimpiar.disabled = (camino.length === 0) || ejecutando;
+      document.querySelectorAll("#movimientos button").forEach(function(b) {
+        b.disabled = ejecutando;
+      });
+      document.querySelectorAll("#personajes button, #puzzles button").forEach(function(b) {
+        b.disabled = ejecutando;
+      });
+    }
+
+    function agregarPaso(dir) {
+      if (ejecutando) return;
+      camino.push(dir);
+      pintarCamino();
+      actualizarBotones();
+      const nombre = ({ arriba: "Arriba", abajo: "Abajo", izquierda: "Izquierda", derecha: "Derecha" })[dir];
+      mensaje("Agregaste un paso: " + nombre + ". Total de pasos: " + camino.length + ".", "info");
+    }
+
+    document.querySelectorAll("#movimientos button").forEach(function(b) {
+      b.addEventListener("click", function() { agregarPaso(b.dataset.dir); });
+    });
+
+    botonBorrar.addEventListener("click", function() {
+      if (camino.length === 0) return;
+      camino.pop();
+      pintarCamino();
+      actualizarBotones();
+      mensaje("Borraste el último paso. Quedan " + camino.length + ".", "aviso");
+    });
+
+    botonLimpiar.addEventListener("click", function() {
+      if (camino.length === 0) return;
+      camino = [];
+      pintarCamino();
+      pintarGrilla();
+      actualizarBotones();
+      mensaje("Limpiaste el camino. Podés empezar de nuevo.", "aviso");
+    });
+
+    botonProbar.addEventListener("click", function() {
+      if (ejecutando || camino.length === 0) return;
+      ejecutando = true;
+      actualizarBotones();
+      mensaje("Probando el camino...", "info");
+
+      let f = puzzleElegido.inicio.fila;
+      let c = puzzleElegido.inicio.col;
+      let i = 0;
+      let choquePared = false;
+      let salioBorde  = false;
+
+      pintarGrilla({ fila: f, col: c });
+      pintarCamino(-1);
+
+      const intervalo = setInterval(function() {
+        if (i >= camino.length) {
+          clearInterval(intervalo);
+          ejecutando = false;
+          actualizarBotones();
+          pintarCamino();
+          const llego = (f === puzzleElegido.meta.fila && c === puzzleElegido.meta.col);
+          if (llego) {
+            mensaje("¡Lo lograste! Llegaste a la estrella en " + camino.length + " pasos.", "exito");
+          } else if (choquePared) {
+            mensaje("El personaje chocó contra una pared y se quedó ahí. Probá cambiar el camino.", "aviso");
+          } else if (salioBorde) {
+            mensaje("El personaje quiso salir del mundo y se quedó en el borde. Probá cambiar el camino.", "aviso");
+          } else {
+            mensaje("El camino terminó pero no llegaste a la estrella. Te quedaste en fila " + (f + 1) + ", columna " + (c + 1) + ".", "aviso");
+          }
+          return;
+        }
+        const d = camino[i];
+        let nf = f, nc = c;
+        if (d === "arriba")     nf--;
+        if (d === "abajo")      nf++;
+        if (d === "izquierda")  nc--;
+        if (d === "derecha")    nc++;
+        if (esValido(nf, nc)) {
+          f = nf; c = nc;
+        } else {
+          if (nf < 0 || nc < 0 || nf >= puzzleElegido.filas || nc >= puzzleElegido.columnas) salioBorde = true;
+          else choquePared = true;
+        }
+        pintarGrilla({ fila: f, col: c });
+        pintarCamino(i);
+        i++;
+      }, 500);
+    });
+
+    // Inicializar
+    pintarPersonajes();
+    pintarPuzzles();
+    pintarGrilla();
+    pintarCamino();
+    actualizarBotones();
+  })();
+  </script>
+</body>
+</html>
